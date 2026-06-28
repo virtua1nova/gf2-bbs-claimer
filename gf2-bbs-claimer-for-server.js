@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const PERFORMED = "performed", SIGNED = "signed", EXCHANGED = "exchanged";
 const TASK_1 = "点赞帖子", TASK_2 = "分享帖子", TASK_3 = "浏览帖子";
@@ -48,7 +49,7 @@ async function login(account, password) {
     const resp = await fetch(`${BASE_URL}/login/account`, {
         method: "post",
         headers: { Authorization: token, "Content-Type": "application/json" },
-        body: JSON.stringify({ account_name: account, passwd: encrypt(password), source })
+        body: JSON.stringify({ account_name: encryptAES(account), passwd: encryptAES(encrypt(password)), source })
     });
     return (await resp.json()).data.account.token;
 }
@@ -599,6 +600,19 @@ const ke = function(t) {
     return s = be(o) + be(a) + be(n) + be(i),
     s
 };
+
+function encryptAES(plaintext, keyStr) {
+    keyStr = keyStr || "a86a86^oH$04r6A1";
+    const key = Buffer.from(keyStr, 'utf8');
+    const iv = Buffer.from(keyStr, 'utf8');
+    const cipher = crypto.createCipheriv('aes-128-cbc', key, iv);
+    let encrypted = cipher.update(plaintext, 'utf8');
+    encrypted = Buffer.concat([encrypted, cipher.final()]);
+    return encrypted.toString('base64')
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+}
 // ----------------------------------
 function getToken() {
     return config['token'] || "";

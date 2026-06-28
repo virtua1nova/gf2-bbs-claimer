@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         少前2bbs自动兑换物品脚本
 // @namespace    http://tampermonkey.net/
-// @version      1.2.4
+// @version      1.2.5
 // @description  一个简单的少前2论坛自动兑换物品脚本(包括签到)；当因登录凭证过期时，可根据提供的账号密码自动登录(可选)；其中，若提供账号，则需要启用油猴插件"允许访问文件网址"权限，这是读取文件接口GM_getResourceText()的硬性要求，具体账号配置请查看文档。以chrome为例，浏览器右上角"更多设置(三点)" -> "拓展程序" -> "管理拓展程序" -> "篡改猴" -> "详情" -> "允许访问文件网址" -> 启用。
 // @author       virtual___nova@outlook.com
 // @match        https://gf2-bbs.exiliumgf.com/*
@@ -21,7 +21,7 @@
     const states = {};
     const PERFORMED = "performed", SIGNED = "signed", EXCHANGED = "exchanged";
     if ((states[SIGNED] = getKey(SIGNED)) && (states[PERFORMED] = getKey(PERFORMED)) && (states[EXCHANGED] = getKey(EXCHANGED))) {
-        log('今日已执行.');
+        log('今日已执行');
         return;
     }
     const TASK_1 = "点赞帖子", TASK_2 = "分享帖子", TASK_3 = "浏览帖子";
@@ -75,7 +75,7 @@
         const resp = await fetch(`${BASE_URL}/login/account`, {
             method: "post",
             headers: { Authorization: token, "Content-Type": "application/json" },
-            body: JSON.stringify({ account_name: account, passwd: encrypt(password), source })
+            body: JSON.stringify({ account_name: encryptAES(account), passwd: encryptAES(encrypt(password)), source })
         });
         return (await resp.json()).data.account.token;
     }
@@ -325,7 +325,7 @@
     function errorHandler(ev) {
         log(`${SCRIPT_NAME}执行出现错误：`, 'error');
         console.error(ev);
-        console.warn("若未完成兑换时，请手动处理.");
+        console.warn("若未完成兑换时，请手动处理");
         notice3(config);
     }
     function removeNotification(node, delay) {
@@ -661,6 +661,34 @@
         return s = be(o) + be(a) + be(n) + be(i),
         s
     };
+    /**
+     * 纯 JS 复刻原混淆代码的加密逻辑 (AES-CBC, PKCS7, Base64URL)
+     * @param {string} plaintext - 要加密的明文
+     * @param {string} keyStr - 密钥字符串 (原代码中也是 IV)
+     */
+    async function encryptAES(plaintext, keyStr) {
+        const keyData = new TextEncoder().encode(keyStr);
+        const key = await crypto.subtle.importKey(
+            "raw", keyData, { name: "AES-CBC" }, false, ["encrypt"]
+        );
+        const iv = keyData; 
+        const data = new TextEncoder().encode(plaintext);
+        const encryptedBuffer = await crypto.subtle.encrypt(
+            { name: "AES-CBC", iv: iv }, 
+            key, 
+            data
+        );
+        const base64Str = btoa(String.fromCharCode(...new Uint8Array(encryptedBuffer)));
+        return base64Str.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    // 测试调用
+    // (async () => {
+    //     const secretKey = "a86a86^oH$04r6A1"; // 16字节密钥
+    //     const enc = await encryptData("Hello, Web Crypto!", secretKey);
+    //     console.log("加密结果:", enc);
+    //     const dec = await decryptData(enc, secretKey);
+    //     console.log("解密结果:", dec);
+    // })();
     // ----------------------------------
     function getToken() {
         return localStorage.getItem('key') || "";
@@ -694,7 +722,7 @@
     }
     window.addEventListener('error', errorHandler);
     if (location.pathname.includes("/loading") && location.search.includes("token=")) {
-        console.warn(`等待登录完成...`);
+        log(`等待登录完成...`, 'warn');
         waitingForLogin();
     }
     setTimeout(() => {
@@ -730,7 +758,7 @@
                                     notice('请重新登录', 3000);
                                 }
                             }
-                            console.warn(`令牌已过期，等待重新登录...`);
+                            log(`令牌已过期，等待重新登录...`, 'warn');
                             waitingForLogin();
                             return;
                         }
@@ -755,7 +783,7 @@
         }
         else {
             log(`由于令牌已过期，且未提供配置文件，或当前为移动端环境，本次未执行任何有效动作`, 'warn');
-            console.warn(`尝试等待登录...`);
+            log(`尝试等待登录...`, 'warn');
             waitingForLogin();
         }
     }, 1000);
