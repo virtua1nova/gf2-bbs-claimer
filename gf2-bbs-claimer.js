@@ -667,6 +667,7 @@
      * @param {string} keyStr - 密钥字符串 (原代码中也是 IV)
      */
     async function encryptAES(plaintext, keyStr) {
+        keyStr = keyStr || "a86a86^oH$04r6A1";
         const keyData = new TextEncoder().encode(keyStr);
         const key = await crypto.subtle.importKey(
             "raw", keyData, { name: "AES-CBC" }, false, ["encrypt"]
@@ -681,14 +682,6 @@
         const base64Str = btoa(String.fromCharCode(...new Uint8Array(encryptedBuffer)));
         return base64Str.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
-    // 测试调用
-    // (async () => {
-    //     const secretKey = "a86a86^oH$04r6A1"; // 16字节密钥
-    //     const enc = await encryptData("Hello, Web Crypto!", secretKey);
-    //     console.log("加密结果:", enc);
-    //     const dec = await decryptData(enc, secretKey);
-    //     console.log("解密结果:", dec);
-    // })();
     // ----------------------------------
     function getToken() {
         return localStorage.getItem('key') || "";
