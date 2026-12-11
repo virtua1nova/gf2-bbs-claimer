@@ -88,10 +88,13 @@
     }
     // 是否已经签到
     async function signed(token) {
-        const resp = await (await fetch(`${BASE_URL}/community/task/get_current_sign_in_status`, {
-            headers: { Authorization: token, "Content-Type": "application/json" }
+        const resp = await (await fetch(`${BASE_URL}/community/task/sign_in_record`, {
+            headers: {
+                Authorization: token, "Content-Type": "application/json"
+            },
+            method: "POST"
         })).json();
-        return resp.data.has_sign_in;
+        return resp.data.normal.today_signed;
     }
     function successful(resp) {
         return resp.Message === OK;
@@ -104,7 +107,7 @@
             console.log('今日已签到');
             return { [SIGNED]: setKey(SIGNED) };
         }
-        let resp = await fetch(`${BASE_URL}/community/task/sign_in`, {
+        let resp = await fetch(`${BASE_URL}/community/task/common_sign_in`, {
             method: "post",
             headers: { Authorization: token, "Content-Type": "application/json" },
             body: "{}"
